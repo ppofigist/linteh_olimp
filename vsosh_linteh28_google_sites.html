@@ -29,21 +29,79 @@ footer{text-align:center;border-top:1px solid var(--line);padding-top:16px;margi
 #editor h2{margin:0 0 12px;color:var(--blue);font-size:18px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:10px}
 #editor input,#editor select{width:100%;min-width:0}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}
 .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+
+/* auth */
+#authBox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#authBox .who{font-size:13px;color:var(--muted)}
+#loginPanel,#adminPanel{display:none;background:#f7f8ff;border:1px solid #dfe3ff;border-radius:12px;padding:18px;margin:0 0 22px}
+#loginPanel h2,#adminPanel h2{margin:0 0 12px;color:var(--blue);font-size:18px}
+#adminPanel{background:#fffbf2;border-color:#f0e2c2}
+.userrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 9px;border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.userrow .uname{font-weight:700}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#eef1ff;color:var(--blue);margin-left:6px}
+.badge.admin{background:#fff1d6;color:var(--gold)}
+.err{color:#b42318;font-size:13px;margin-top:6px;min-height:1em}
 @media(max-width:760px){body{padding:10px}.wrap{padding:20px 16px}header{flex-direction:column;text-align:center}.logo{font-size:20px}.grid{columns:1} .stats{width:100%;margin-left:0}}
-@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;padding:0}.toolbar,#editor{display:none!important}.grid{columns:3}.subject{break-inside:avoid}}
+@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;padding:0}.toolbar,#editor,#loginPanel,#adminPanel{display:none!important}.grid{columns:3}.subject{break-inside:avoid}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div><h1>Муниципальный этап ВСОШ</h1><div class="subtitle">Победители и призёры ЛИнТех №28</div></div><div class="logo">ЛИнТех 28</div></header>
+<header>
+  <div><h1>Муниципальный этап ВСОШ</h1><div class="subtitle">Победители и призёры ЛИнТех №28</div></div>
+  <div style="text-align:right">
+    <div class="logo">ЛИнТех 28</div>
+    <div id="authBox" style="margin-top:8px;justify-content:flex-end">
+      <span class="who" id="who">Гость</span>
+      <button class="secondary" id="loginBtn">Войти</button>
+      <button class="secondary" id="logoutBtn" style="display:none">Выйти</button>
+    </div>
+  </div>
+</header>
+
+<!-- Панель входа -->
+<section id="loginPanel">
+  <h2>Вход для сотрудников</h2>
+  <div class="formgrid">
+    <input id="loginUser" placeholder="Логин" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="Пароль" autocomplete="current-password">
+  </div>
+  <div class="editor-actions">
+    <button id="doLogin">Войти</button>
+    <button class="secondary" id="cancelLogin">Отмена</button>
+  </div>
+  <div class="err" id="loginErr"></div>
+  <div class="note">Редактирование доступно только авторизованным пользователям. По умолчанию: <b>admin / admin123</b> — смените пароль после первого входа.</div>
+</section>
+
+<!-- Панель администратора -->
+<section id="adminPanel">
+  <h2>Управление пользователями (только admin)</h2>
+  <div class="formgrid">
+    <input id="newUser" placeholder="Логин нового пользователя">
+    <input id="newPass" type="password" placeholder="Пароль">
+    <select id="newRole">
+      <option value="editor">Редактор</option>
+      <option value="admin">Администратор</option>
+    </select>
+  </div>
+  <div class="editor-actions" style="margin-bottom:10px">
+    <button id="addUserBtn">Добавить пользователя</button>
+  </div>
+  <div class="err" id="userErr"></div>
+  <div id="userList"></div>
+</section>
+
 <div class="toolbar">
   <input id="search" type="search" placeholder="Поиск по предмету, ученику или классу…" aria-label="Поиск">
   <select id="filter"><option value="all">Все результаты</option><option value="winner">Только победители</option><option value="prize">Только призёры</option></select>
-  <button class="secondary" id="toggleEditor">Режим редактирования</button>
-  <button class="secondary" id="export">Экспорт данных</button>
+  <button class="secondary authOnly" id="toggleEditor" style="display:none">Режим редактирования</button>
+  <button class="secondary authOnly" id="export" style="display:none">Экспорт данных</button>
   <button class="secondary" onclick="window.print()">Печать</button>
+  <button class="secondary authOnly" id="adminBtn" style="display:none">Пользователи</button>
   <span class="stats" id="stats"></span>
 </div>
+
 <section id="editor">
 <h2>Добавить предмет или результат</h2>
 <div class="formgrid">
@@ -65,10 +123,13 @@ footer{text-align:center;border-top:1px solid var(--line);padding-top:16px;margi
 </div>
 <div class="note">Изменения сохраняются в этом браузере. Чтобы перенести их на опубликованный сайт, нажмите «Экспорт данных» и сохраните JSON. Затем обновите массив DATA в исходном HTML и повторно опубликуйте страницу. Локальные изменения сами по себе не видны другим посетителям.</div>
 </section>
+
 <main class="grid" id="subjects"></main>
 <footer>🏆 — победитель &nbsp; | &nbsp; 🥈 — призёр</footer>
 </div>
+
 <script>
+/* ---------- Исходные данные ---------- */
 const ORIGINAL_DATA = [
 {name:"Немецкий язык",code:"DE",teachers:"Фетинина Т.Ю., Ходырева Т.П.",students:[["Шишкин А.","11б","prize"],["Касаткин В.","8в","prize"]]},
 {name:"Английский язык",code:"EN",teachers:"Коноплева М.В., Ходырева Т.П., Фетинина Т.Ю., Баталова Н.Ю., Махнёва Д.Н., Толкачева Е.В.",students:[["Буренина А.","8в","winner"],["Касаткин В.","8в","prize"],["Бакланова А.","10г","prize"],["Сафронов Д.","10д","prize"],["Вершинин П.","10б","prize"],["Черноиванов И.","10д","prize"],["Лаптева Д.","11б","prize"],["Вихарев В.","11б","prize"],["Березин А.","11б","prize"]]},
@@ -77,20 +138,67 @@ const ORIGINAL_DATA = [
 {name:"Физкультура",code:"ФЗ",teachers:"Голиков Е.Б., Стерлягова Л.А., Ворошилов Р.С., Ворошилова Л.В.",students:[["Чепайкина М.","7г","winner"],["Шалаев Ю.","11а","prize"],["Ворончихина М.","11б","prize"],["Перминова М.","10е","prize"],["Конинина Е.","11г","prize"],["Кислицына С.","11а","prize"],["Булычева М.","10б","prize"],["Перевощиков М.","10а","prize"],["Кутергин М.","10б","prize"],["Ларинина П.","10а","prize"],["Окунева В.","7г","prize"],["Терехова Д.","6е","prize"],["Лесникова В.","7а","prize"],["Братухин М.","10б","prize"],["Скурихина Д.","8б","prize"],["Ивонина Д.","6д","prize"]]},
 {name:"Русский язык",code:"РУ",teachers:"Карпова Л.Е., Глухих О.М., Целищева Т.М., Воробьева Е.А., Маркова Е.М., Рубан Н.А., Пуртова О.И., Логинова И.А.",students:[["Бабкина А.","5д","prize"],["Головачева А.","5а","prize"],["Кузнецов А.","5б","prize"],["Кропачева Д.","5б","prize"],["Рылова М.","6г","winner"],["Зыкова М.","6д","prize"],["Пестова В.","6д","prize"],["Маркова А.","6е","prize"],["Меркушин М.","6д","prize"],["Бадьина П.","6д","prize"],["Дуняшева Ю.","7а","prize"],["Игошина В.","7а","prize"],["Мосеев М.","7а","prize"],["Власова В.","8г","prize"],["Касаткин В.","8в","prize"],["Пуртова П.","8б","prize"],["Скурихина Д.","8б","prize"],["Смирнов В.","8в","prize"],["Балобанова Е.","9б","prize"],["Быстрых У.","9б","prize"],["Зубарева Е.","9б","prize"],["Ковалевич З.","9б","prize"],["Ложеницына П.","10б","winner"],["Журавлев В.","10б","prize"],["Кудрявцева Т.","10а","prize"],["Хлюпина С.","10г","prize"],["Иванова М.","10а","prize"],["Мальцев Д.","11б","prize"],["Печерина А.","11б","prize"],["Редькина И.","11г","prize"]]}
 ];
+
+/* ---------- Хранилища ---------- */
 const KEY="lintех28-vsosh-data-v1";
+const USERS_KEY="linteh28-users-v1";
+const SESSION_KEY="linteh28-session-v1";
+
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(ORIGINAL_DATA)}catch(e){data=structuredClone(ORIGINAL_DATA)}
+
+/* ---------- Пароли: SHA-256 через Web Crypto ---------- */
+async function sha256(text){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+/* ---------- Пользователи ---------- */
+let users=[];
+async function initUsers(){
+  const raw=localStorage.getItem(USERS_KEY);
+  if(raw){ users=JSON.parse(raw); return; }
+  // первый запуск: создаём admin/admin123
+  const p=await sha256("admin123");
+  users=[{login:"admin",role:"admin",passHash:p}];
+  localStorage.setItem(USERS_KEY,JSON.stringify(users));
+}
+function saveUsers(){localStorage.setItem(USERS_KEY,JSON.stringify(users))}
+
+/* ---------- Сессия ---------- */
+let currentUser=null; // {login, role}
+function loadSession(){
+  try{const s=JSON.parse(localStorage.getItem(SESSION_KEY));if(s&&s.login){const u=users.find(x=>x.login===s.login);if(u)currentUser={login:u.login,role:u.role}}}catch(e){}
+}
+function saveSession(){ if(currentUser)localStorage.setItem(SESSION_KEY,JSON.stringify(currentUser)); else localStorage.removeItem(SESSION_KEY); }
+
 const $=id=>document.getElementById(id);
+function isAdmin(){return currentUser&&currentUser.role==="admin"}
+function isAuthed(){return !!currentUser}
+
+function updateAuthUI(){
+  $("who").textContent=currentUser?("Вы вошли как "+currentUser.login+" ("+(currentUser.role==="admin"?"администратор":"редактор")+")"):"Гость";
+  $("loginBtn").style.display=currentUser?"none":"inline-block";
+  $("logoutBtn").style.display=currentUser?"inline-block":"none";
+  document.querySelectorAll(".authOnly").forEach(el=>{el.style.display=currentUser?"inline-block":"none"});
+  $("adminBtn").style.display=isAdmin()?"inline-block":"none";
+  if(!currentUser){
+    $("editor").style.display="none";
+    $("adminPanel").style.display="none";
+  }
+  renderAdmin();
+}
+
+/* ---------- Рендер результатов ---------- */
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function render(){
  const q=$("search").value.trim().toLocaleLowerCase("ru"), f=$("filter").value;
- let totalW=0,totalP=0,shown=0;
+ let totalW=0,totalP=0;
  $("subjects").innerHTML="";
  data.forEach((s,i)=>{
   const students=s.students.filter(st=>(f==="all"||st[2]===f)&&(!q||[s.name,s.teachers,st[0],st[1]].join(" ").toLocaleLowerCase("ru").includes(q)));
   totalW+=s.students.filter(x=>x[2]==="winner").length;totalP+=s.students.filter(x=>x[2]==="prize").length;
   if(!students.length && q) return;
-  shown+=students.length;
   const card=document.createElement("section");card.className="subject";
   const h=document.createElement("h2"), code=document.createElement("span");code.className="code";code.textContent=s.code||"•";
   const title=document.createElement("span");title.textContent=s.name;
@@ -106,14 +214,61 @@ function render(){
  });
  $("stats").textContent=`${data.length} предметов · 🏆 ${totalW} · 🥈 ${totalP}`;
 }
+
+/* ---------- Рендер списка пользователей (admin) ---------- */
+function renderAdmin(){
+  if(!isAdmin()){ $("userList").innerHTML=""; return; }
+  const box=$("userList");box.innerHTML="";
+  users.forEach(u=>{
+    const row=document.createElement("div");row.className="userrow";
+    const left=document.createElement("span");
+    left.innerHTML=`<span class="uname">${u.login}</span><span class="badge ${u.role==="admin"?"admin":""}">${u.role==="admin"?"администратор":"редактор"}</span>`;
+    const right=document.createElement("span");right.style.display="flex";right.style.gap="6px";right.style.flexWrap="wrap";
+    if(u.login!==currentUser.login){
+      const roleSel=document.createElement("select");roleSel.style.minWidth="130px";roleSel.style.padding="6px 8px";
+      roleSel.innerHTML=`<option value="editor"${u.role==="editor"?" selected":""}>Редактор</option><option value="admin"${u.role==="admin"?" selected":""}>Администратор</option>`;
+      roleSel.onchange=()=>{u.role=roleSel.value;saveUsers();renderAdmin();updateAuthUI();};
+      const del=document.createElement("button");del.className="danger";del.textContent="Удалить";del.style.padding="6px 10px";
+      del.onclick=()=>{if(confirm("Удалить пользователя "+u.login+"?")){users=users.filter(x=>x.login!==u.login);saveUsers();renderAdmin();updateAuthUI();}};
+      right.append(roleSel,del);
+    }else{
+      const me=document.createElement("span");me.className="who";me.textContent="это вы";right.append(me);
+    }
+    row.append(left,right);box.append(row);
+  });
+}
+
+/* ---------- Обработчики: авторизация ---------- */
+$("loginBtn").onclick=()=>{$("loginPanel").style.display="block";$("loginErr").textContent=""};
+$("cancelLogin").onclick=()=>{$("loginPanel").style.display="none"};
+$("doLogin").onclick=async()=>{
+  const login=$("loginUser").value.trim(), pass=$("loginPass").value;
+  $("loginErr").textContent="";
+  if(!login||!pass){$("loginErr").textContent="Введите логин и пароль";return;}
+  const u=users.find(x=>x.login===login);
+  if(!u){$("loginErr").textContent="Неверный логин или пароль";return;}
+  const h=await sha256(pass);
+  if(h!==u.passHash){$("loginErr").textContent="Неверный логин или пароль";return;}
+  currentUser={login:u.login,role:u.role};saveSession();
+  $("loginUser").value="";$("loginPass").value="";
+  $("loginPanel").style.display="none";
+  updateAuthUI();
+};
+$("logoutBtn").onclick=()=>{currentUser=null;saveSession();updateAuthUI();};
+
+/* ---------- Обработчики: редактирование ---------- */
 $("search").addEventListener("input",render);$("filter").addEventListener("change",render);
 $("toggleEditor").onclick=()=>{$("editor").style.display=$("editor").style.display==="block"?"none":"block"};
+$("adminBtn").onclick=()=>{ if(!isAdmin())return; const p=$("adminPanel"); p.style.display=p.style.display==="block"?"none":"block"; };
+
 $("addSubject").onclick=()=>{
+ if(!isAuthed())return;
  const name=$("subjectName").value.trim();if(!name){alert("Введите название предмета");return}
  if(data.some(s=>s.name.toLocaleLowerCase("ru")===name.toLocaleLowerCase("ru"))){alert("Такой предмет уже есть");return}
  data.push({name,code:$("subjectCode").value.trim(),teachers:$("teachers").value.trim(),students:[]});save();render();$("subjectName").value="";$("subjectCode").value="";$("teachers").value="";
 };
 $("addStudent").onclick=()=>{
+ if(!isAuthed())return;
  const name=$("studentName").value.trim(),cls=$("studentClass").value.trim();
  if(!name||!cls){alert("Заполните имя ученика и класс");return}
  const subjectName=$("subjectName").value.trim();
@@ -122,12 +277,50 @@ $("addStudent").onclick=()=>{
  subject.students.push([name,cls,$("award").value]);save();render();$("studentName").value="";$("studentClass").value="";
 };
 $("export").onclick=()=>{
+ if(!isAuthed())return;
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rezultaty-vsosh-linteh28.json";a.click();URL.revokeObjectURL(a.href);
 };
-$("importBtn").onclick=()=>$("importFile").click();
-$("importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed)||!parsed.every(s=>s.name&&Array.isArray(s.students)))throw Error();data=parsed;save();render();alert("Данные загружены")}catch(err){alert("Не удалось прочитать файл. Проверьте формат JSON.")}e.target.value=""};
-$("reset").onclick=()=>{if(confirm("Вернуть исходный список из HTML?")){data=structuredClone(ORIGINAL_DATA);save();render()}};
-render();
+$("importBtn").onclick=()=>{ if(isAuthed())$("importFile").click(); };
+$("importFile").onchange=async e=>{
+ if(!isAuthed())return;
+ const file=e.target.files[0];if(!file)return;
+ try{
+   const parsed=JSON.parse(await file.text());
+   if(!Array.isArray(parsed)||!parsed.every(s=>s.name&&Array.isArray(s.students)))throw Error();
+   data=parsed;save();render();alert("Данные загружены");
+ }catch(err){alert("Не удалось прочитать файл. Проверьте формат JSON.")}
+ e.target.value="";
+};
+$("reset").onclick=()=>{
+ if(!isAuthed())return;
+ if(confirm("Вернуть исходный список из HTML?")){data=structuredClone(ORIGINAL_DATA);save();render()}
+};
+
+/* ---------- Обработчики: управление пользователями ---------- */
+$("addUserBtn").onclick=async()=>{
+  if(!isAdmin())return;
+  const login=$("newUser").value.trim(), pass=$("newPass").value, role=$("newRole").value;
+  $("userErr").textContent="";
+  if(!login||!pass){$("userErr").textContent="Введите логин и пароль";return;}
+  if(users.some(u=>u.login.toLowerCase()===login.toLowerCase())){$("userErr").textContent="Пользователь с таким логином уже существует";return;}
+  if(pass.length<5){$("userErr").textContent="Пароль должен быть не короче 5 символов";return;}
+  const passHash=await sha256(pass);
+  users.push({login,role,passHash});saveUsers();
+  $("newUser").value="";$("newPass").value="";
+  renderAdmin();updateAuthUI();
+};
+
+/* ---------- Старт ---------- */
+(async function start(){
+  await initUsers();
+  loadSession();
+  if(currentUser){ // синхронизируем роль с актуальным списком
+    const u=users.find(x=>x.login===currentUser.login);
+    if(u){currentUser={login:u.login,role:u.role}}else{currentUser=null;saveSession();}
+  }
+  updateAuthUI();
+  render();
+})();
 </script>
 </body></html>
