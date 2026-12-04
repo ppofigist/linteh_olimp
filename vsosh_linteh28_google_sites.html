@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Победители и призёры ВСОШ | ЛИнТех №28</title>
+<style>
+:root{--blue:#202dbb;--ink:#242633;--muted:#687087;--bg:#f3f5fb;--line:#e6e9f2;--gold:#b78118}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+.wrap{max-width:1240px;margin:auto;background:#fff;border-radius:18px;padding:30px;box-shadow:0 10px 35px #1b245010}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:3px solid var(--blue);padding-bottom:20px;margin-bottom:22px}
+h1{font-size:clamp(24px,3vw,34px);color:var(--blue);margin:0 0 7px}.subtitle{color:var(--muted);font-weight:600}.logo{font-weight:900;color:var(--blue);font-size:24px;white-space:nowrap}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 20px}
+input,select,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid var(--line)}
+input,select{background:#fff;min-width:170px}button{cursor:pointer;background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}button.secondary{background:#fff;color:var(--blue)}button.danger{background:#fff;color:#b42318;border-color:#f0c9c5}
+#search{flex:1;min-width:210px}.stats{margin-left:auto;color:var(--muted);font-size:13px}
+.grid{columns:3 290px;column-gap:28px;column-rule:1px solid var(--line)}
+.subject{break-inside:avoid;margin:0 0 24px;padding:0 14px 14px 0}
+.subject h2{display:flex;align-items:center;gap:9px;color:var(--blue);font-size:18px;margin:0 0 9px}
+.code{display:inline-grid;place-items:center;min-width:29px;height:27px;padding:0 5px;border-radius:7px;background:var(--blue);color:#fff;font-size:12px}
+.count{margin-left:auto;background:#f0f2ff;border:1px solid #d9ddff;border-radius:7px;padding:4px 7px;font-size:12px;white-space:nowrap}
+.teachers{font-size:12px;line-height:1.45;color:#41485b;background:#f7f8fc;border-left:3px solid var(--blue);padding:7px 9px;margin-bottom:9px;border-radius:0 7px 7px 0}
+ul{list-style:none;padding:0;margin:0}.student{font-size:14px;line-height:1.4;padding:6px 5px 6px 26px;position:relative;border-bottom:1px solid #f0f1f5;overflow-wrap:anywhere}
+.student:last-child{border:0}.student.winner:before{content:"🏆";position:absolute;left:3px}.student.prize:before{content:"🥈";position:absolute;left:3px}
+.student.winner{font-weight:800;color:var(--blue)}.student.prize{font-weight:600}.class{font-size:12px;color:#8a90a1;font-weight:400}
+.empty{color:#9298a8;font-size:13px;font-style:italic;padding:8px 0}
+footer{text-align:center;border-top:1px solid var(--line);padding-top:16px;margin-top:10px;color:var(--muted);font-size:13px}
+#editor{display:none;background:#f7f8ff;border:1px solid #dfe3ff;border-radius:12px;padding:18px;margin:0 0 22px}
+#editor h2{margin:0 0 12px;color:var(--blue);font-size:18px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:10px}
+#editor input,#editor select{width:100%;min-width:0}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+@media(max-width:760px){body{padding:10px}.wrap{padding:20px 16px}header{flex-direction:column;text-align:center}.logo{font-size:20px}.grid{columns:1} .stats{width:100%;margin-left:0}}
+@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;padding:0}.toolbar,#editor{display:none!important}.grid{columns:3}.subject{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Муниципальный этап ВСОШ</h1><div class="subtitle">Победители и призёры ЛИнТех №28</div></div><div class="logo">ЛИнТех 28</div></header>
+<div class="toolbar">
+  <input id="search" type="search" placeholder="Поиск по предмету, ученику или классу…" aria-label="Поиск">
+  <select id="filter"><option value="all">Все результаты</option><option value="winner">Только победители</option><option value="prize">Только призёры</option></select>
+  <button class="secondary" id="toggleEditor">Режим редактирования</button>
+  <button class="secondary" id="export">Экспорт данных</button>
+  <button class="secondary" onclick="window.print()">Печать</button>
+  <span class="stats" id="stats"></span>
+</div>
+<section id="editor">
+<h2>Добавить предмет или результат</h2>
+<div class="formgrid">
+  <input id="subjectName" placeholder="Название предмета">
+  <input id="subjectCode" placeholder="Краткий код, например ФИ">
+  <input id="teachers" placeholder="Учителя (через запятую)">
+</div>
+<div class="formgrid">
+  <input id="studentName" placeholder="Фамилия и инициалы ученика">
+  <input id="studentClass" placeholder="Класс, например 9а">
+  <select id="award"><option value="prize">Призёр</option><option value="winner">Победитель</option></select>
+</div>
+<div class="editor-actions">
+  <button id="addSubject">Добавить предмет</button>
+  <button id="addStudent">Добавить ученика к выбранному предмету</button>
+  <button class="secondary" id="importBtn">Импорт данных JSON</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <button class="danger" id="reset">Сбросить изменения</button>
+</div>
+<div class="note">Изменения сохраняются в этом браузере. Чтобы перенести их на опубликованный сайт, нажмите «Экспорт данных» и сохраните JSON. Затем обновите массив DATA в исходном HTML и повторно опубликуйте страницу. Локальные изменения сами по себе не видны другим посетителям.</div>
+</section>
+<main class="grid" id="subjects"></main>
+<footer>🏆 — победитель &nbsp; | &nbsp; 🥈 — призёр</footer>
+</div>
+<script>
+const ORIGINAL_DATA = [
+{name:"Немецкий язык",code:"DE",teachers:"Фетинина Т.Ю., Ходырева Т.П.",students:[["Шишкин А.","11б","prize"],["Касаткин В.","8в","prize"]]},
+{name:"Английский язык",code:"EN",teachers:"Коноплева М.В., Ходырева Т.П., Фетинина Т.Ю., Баталова Н.Ю., Махнёва Д.Н., Толкачева Е.В.",students:[["Буренина А.","8в","winner"],["Касаткин В.","8в","prize"],["Бакланова А.","10г","prize"],["Сафронов Д.","10д","prize"],["Вершинин П.","10б","prize"],["Черноиванов И.","10д","prize"],["Лаптева Д.","11б","prize"],["Вихарев В.","11б","prize"],["Березин А.","11б","prize"]]},
+{name:"История",code:"ИС",teachers:"Губина Н.П., Крицкая Н.Ф., Арасланова К.В.",students:[["Бельтюкова А.","7а","prize"],["Буторин П.","7б","prize"],["Попов Н.","7г","prize"],["Фатыхов А.","8а","prize"],["Власова В.","8г","prize"],["Власова С.","8г","prize"],["Веснина А.","9б","prize"],["Литвинова А.","9д","prize"],["Кобелев А.","10г","winner"],["Шихалеев К.","10г","prize"],["Таширев А.","10г","prize"],["Черепанов Ю.","10г","prize"]]},
+{name:"Обществознание",code:"ОБ",teachers:"Крицкая Н.Ф., Губина Н.П., Семёновых И.В.",students:[["Власова В.","8г","prize"],["Колесникова Д.","8г","prize"],["Смирнов В.","8в","prize"],["Вавилова К.","9б","prize"],["Кашина М.","9б","prize"],["Чарушина П.","9б","prize"],["Ложеницына П.","10б","prize"],["Чухловин М.","10б","prize"]]},
+{name:"Физкультура",code:"ФЗ",teachers:"Голиков Е.Б., Стерлягова Л.А., Ворошилов Р.С., Ворошилова Л.В.",students:[["Чепайкина М.","7г","winner"],["Шалаев Ю.","11а","prize"],["Ворончихина М.","11б","prize"],["Перминова М.","10е","prize"],["Конинина Е.","11г","prize"],["Кислицына С.","11а","prize"],["Булычева М.","10б","prize"],["Перевощиков М.","10а","prize"],["Кутергин М.","10б","prize"],["Ларинина П.","10а","prize"],["Окунева В.","7г","prize"],["Терехова Д.","6е","prize"],["Лесникова В.","7а","prize"],["Братухин М.","10б","prize"],["Скурихина Д.","8б","prize"],["Ивонина Д.","6д","prize"]]},
+{name:"Русский язык",code:"РУ",teachers:"Карпова Л.Е., Глухих О.М., Целищева Т.М., Воробьева Е.А., Маркова Е.М., Рубан Н.А., Пуртова О.И., Логинова И.А.",students:[["Бабкина А.","5д","prize"],["Головачева А.","5а","prize"],["Кузнецов А.","5б","prize"],["Кропачева Д.","5б","prize"],["Рылова М.","6г","winner"],["Зыкова М.","6д","prize"],["Пестова В.","6д","prize"],["Маркова А.","6е","prize"],["Меркушин М.","6д","prize"],["Бадьина П.","6д","prize"],["Дуняшева Ю.","7а","prize"],["Игошина В.","7а","prize"],["Мосеев М.","7а","prize"],["Власова В.","8г","prize"],["Касаткин В.","8в","prize"],["Пуртова П.","8б","prize"],["Скурихина Д.","8б","prize"],["Смирнов В.","8в","prize"],["Балобанова Е.","9б","prize"],["Быстрых У.","9б","prize"],["Зубарева Е.","9б","prize"],["Ковалевич З.","9б","prize"],["Ложеницына П.","10б","winner"],["Журавлев В.","10б","prize"],["Кудрявцева Т.","10а","prize"],["Хлюпина С.","10г","prize"],["Иванова М.","10а","prize"],["Мальцев Д.","11б","prize"],["Печерина А.","11б","prize"],["Редькина И.","11г","prize"]]}
+];
+const KEY="lintех28-vsosh-data-v1";
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||structuredClone(ORIGINAL_DATA)}catch(e){data=structuredClone(ORIGINAL_DATA)}
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function render(){
+ const q=$("search").value.trim().toLocaleLowerCase("ru"), f=$("filter").value;
+ let totalW=0,totalP=0,shown=0;
+ $("subjects").innerHTML="";
+ data.forEach((s,i)=>{
+  const students=s.students.filter(st=>(f==="all"||st[2]===f)&&(!q||[s.name,s.teachers,st[0],st[1]].join(" ").toLocaleLowerCase("ru").includes(q)));
+  totalW+=s.students.filter(x=>x[2]==="winner").length;totalP+=s.students.filter(x=>x[2]==="prize").length;
+  if(!students.length && q) return;
+  shown+=students.length;
+  const card=document.createElement("section");card.className="subject";
+  const h=document.createElement("h2"), code=document.createElement("span");code.className="code";code.textContent=s.code||"•";
+  const title=document.createElement("span");title.textContent=s.name;
+  const count=document.createElement("span");count.className="count";
+  const w=students.filter(x=>x[2]==="winner").length,p=students.filter(x=>x[2]==="prize").length;
+  count.textContent=(w?"🏆 "+w+" ":"")+(p?"🥈 "+p:"");h.append(code,title,count);card.append(h);
+  if(s.teachers){const t=document.createElement("div");t.className="teachers";t.textContent="Учителя: "+s.teachers;card.append(t)}
+  const ul=document.createElement("ul");
+  students.forEach(st=>{const li=document.createElement("li");li.className="student "+st[2];li.append(document.createTextNode(st[0]+" "));
+    const cls=document.createElement("span");cls.className="class";cls.textContent="— "+st[1];li.append(cls);ul.append(li)});
+  if(!students.length){const e=document.createElement("div");e.className="empty";e.textContent="Пока нет добавленных результатов";card.append(e)}else card.append(ul);
+  $("subjects").append(card);
+ });
+ $("stats").textContent=`${data.length} предметов · 🏆 ${totalW} · 🥈 ${totalP}`;
+}
+$("search").addEventListener("input",render);$("filter").addEventListener("change",render);
+$("toggleEditor").onclick=()=>{$("editor").style.display=$("editor").style.display==="block"?"none":"block"};
+$("addSubject").onclick=()=>{
+ const name=$("subjectName").value.trim();if(!name){alert("Введите название предмета");return}
+ if(data.some(s=>s.name.toLocaleLowerCase("ru")===name.toLocaleLowerCase("ru"))){alert("Такой предмет уже есть");return}
+ data.push({name,code:$("subjectCode").value.trim(),teachers:$("teachers").value.trim(),students:[]});save();render();$("subjectName").value="";$("subjectCode").value="";$("teachers").value="";
+};
+$("addStudent").onclick=()=>{
+ const name=$("studentName").value.trim(),cls=$("studentClass").value.trim();
+ if(!name||!cls){alert("Заполните имя ученика и класс");return}
+ const subjectName=$("subjectName").value.trim();
+ let subject=data.find(s=>s.name.toLocaleLowerCase("ru")===subjectName.toLocaleLowerCase("ru"));
+ if(!subject){alert("Сначала укажите существующий предмет в поле «Название предмета» или добавьте его");return}
+ subject.students.push([name,cls,$("award").value]);save();render();$("studentName").value="";$("studentClass").value="";
+};
+$("export").onclick=()=>{
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rezultaty-vsosh-linteh28.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed)||!parsed.every(s=>s.name&&Array.isArray(s.students)))throw Error();data=parsed;save();render();alert("Данные загружены")}catch(err){alert("Не удалось прочитать файл. Проверьте формат JSON.")}e.target.value=""};
+$("reset").onclick=()=>{if(confirm("Вернуть исходный список из HTML?")){data=structuredClone(ORIGINAL_DATA);save();render()}};
+render();
+</script>
+</body></html>
